@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tic Tac Toe Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="flex items-center justify-center h-screen bg-gradient-to-br from-indigo-600 via-pink-600 to-red-500">
+
+  <!-- Main Menu -->
+  <div id="menu" class="text-center space-y-4">
+    <h1 class="text-3xl font-extrabold text-white drop-shadow mb-6 animate-bounce">🎮 Tic Tac Toe GR45 🎮</h1>
+    
+    <button id="pvpBtn" class="modeBtn bg-gradient-to-r from-yellow-400 to-orange-600 text-white px-6 py-3 rounded-2xl shadow hover:scale-110 transition">👥 Player vs Player</button>
+    <button id="aiBtn" class="modeBtn bg-gradient-to-r from-yellow-400 to-orange-500 text-white px-6 py-3 rounded-2xl shadow hover:scale-110 transition">🤖 Player vs AI</button>
+
+    <!-- Centered YouTube & Game Buttons -->
+    <div class="flex flex-col items-center space-y-3 mt-6">
+      <a href="https://www.youtube.com/@Gamerboy.Rs45" target="_blank" class="bg-red-600 text-white px-8 py-2 rounded-xl shadow hover:scale-110 transition inline-block">▶ YouTube 1</a>
+      <a href="https://www.youtube.com/@Gamerboy.Rs45-x3w" target="_blank" class="bg-red-600 text-white px-8 py-2 rounded-xl shadow hover:scale-110 transition inline-block">▶ YouTube 2</a>
+      <a href="https://www.youtube.com/@RohitGamingStudio6902" target="_blank" class="bg-red-600 text-white px-8 py-2 rounded-xl shadow hover:scale-110 transition inline-block">▶ YouTube 3</a>
+      <a href="https://play.google.com/store/apps/details?id=com.Rohit.IndianBikes" target="_blank" class="bg-blue-600 text-white px-8 py-2 rounded-xl shadow hover:scale-110 transition inline-block">▶ Game Link</a>
+    </div>
+  </div>
+
+  <!-- Game Screen -->
+  <div id="game" class="hidden text-center">
+    <h2 id="gameTitle" class="text-2xl font-bold text-white mb-4"></h2>
+    <div id="board" class="grid grid-cols-3 gap-3 w-72 mx-auto">
+      <button class="cell w-24 h-24 bg-white rounded-2xl shadow-lg text-3xl font-bold hover:scale-105 transition"></button>
+      <button class="cell w-24 h-24 bg-white rounded-2xl shadow-lg text-3xl font-bold hover:scale-105 transition"></button>
+      <button class="cell w-24 h-24 bg-white rounded-2xl shadow-lg text-3xl font-bold hover:scale-105 transition"></button>
+      <button class="cell w-24 h-24 bg-white rounded-2xl shadow-lg text-3xl font-bold hover:scale-105 transition"></button>
+      <button class="cell w-24 h-24 bg-white rounded-2xl shadow-lg text-3xl font-bold hover:scale-105 transition"></button>
+      <button class="cell w-24 h-24 bg-white rounded-2xl shadow-lg text-3xl font-bold hover:scale-105 transition"></button>
+      <button class="cell w-24 h-24 bg-white rounded-2xl shadow-lg text-3xl font-bold hover:scale-105 transition"></button>
+      <button class="cell w-24 h-24 bg-white rounded-2xl shadow-lg text-3xl font-bold hover:scale-105 transition"></button>
+      <button class="cell w-24 h-24 bg-white rounded-2xl shadow-lg text-3xl font-bold hover:scale-105 transition"></button>
+    </div>
+    <button id="backBtn" class="mt-6 bg-gradient-to-r from-purple-500 to-pink-700 text-white px-5 py-2 rounded-xl shadow hover:scale-110 transition">⬅ Back</button>
+  </div>
+
+  <!-- Winner Modal -->
+  <div id="winnerModal" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center hidden">
+    <div class="bg-white rounded-3xl shadow-2xl p-6 text-center animate-bounceIn">
+      <h2 id="winnerText" class="text-2xl font-bold text-purple-700 mb-4"></h2>
+      <button id="restartBtn" class="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-6 py-2 rounded-xl shadow hover:scale-110 transition">🔄 Restart</button>
+    </div>
+  </div>
+
+  <!-- Sounds -->
+  <audio id="clickSound" src="https://assets.mixkit.co/sfx/preview/mixkit-select-click-1109.mp3"></audio>
+  <audio id="winSound" src="https://assets.mixkit.co/sfx/preview/mixkit-winning-chimes-2015.mp3"></audio>
+
+  <script>
+    const menu = document.getElementById("menu");
+    const game = document.getElementById("game");
+    const gameTitle = document.getElementById("gameTitle");
+    const boardEl = document.getElementById("board");
+    const cells = document.querySelectorAll(".cell");
+    const backBtn = document.getElementById("backBtn");
+    const pvpBtn = document.getElementById("pvpBtn");
+    const aiBtn = document.getElementById("aiBtn");
+    const winnerModal = document.getElementById("winnerModal");
+    const winnerText = document.getElementById("winnerText");
+    const restartBtn = document.getElementById("restartBtn");
+    const clickSound = document.getElementById("clickSound");
+    const winSound = document.getElementById("winSound");
+
+    let mode = null;
+    let board = ["", "", "", "", "", "", "", "", ""];
+    let gameActive = true;
+    let currentPlayer = "X";
+
+    const winningConditions = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    function startGame(selectedMode) {
+      mode = selectedMode;
+      menu.classList.add("hidden");
+      game.classList.remove("hidden");
+      resetBoard();
+      gameTitle.textContent = mode === "pvp" ? "👥 Player vs Player" : "🤖 Player vs AI";
+    }
+
+    function resetBoard() {
+      board = ["", "", "", "", "", "", "", "", ""];
+      gameActive = true;
+      currentPlayer = "X";
+      cells.forEach(cell => cell.textContent = "");
+      winnerModal.classList.add("hidden");
+    }
+
+    function handleClick(e) {
+      const index = [...cells].indexOf(e.target);
+      if (board[index] !== "" || !gameActive) return;
+
+      makeMove(index, currentPlayer);
+
+      if (checkWinner(currentPlayer)) return endGame(`🎉 Player ${currentPlayer} Wins!`);
+      if (!board.includes("")) return endGame("🤝 It's a Draw!");
+
+      if (mode === "pvp") {
+        currentPlayer = currentPlayer === "X" ? "O" : "X";
+      } else {
+        currentPlayer = "O";
+        setTimeout(aiMove, 500);
+      }
+    }
+
+    function aiMove() {
+      if (!gameActive) return;
+      let emptyCells = board.map((v, i) => v === "" ? i : null).filter(v => v !== null);
+      let randomIndex = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+      makeMove(randomIndex, "O");
+
+      if (checkWinner("O")) return endGame("🤖 AI Wins!");
+      if (!board.includes("")) return endGame("🤝 It's a Draw!");
+
+      currentPlayer = "X";
+    }
+
+    function makeMove(index, player) {
+      board[index] = player;
+      cells[index].textContent = player;
+      clickSound.play();
+    }
+
+    function checkWinner(player) {
+      return winningConditions.some(cond => cond.every(i => board[i] === player));
+    }
+
+    function endGame(message) {
+      gameActive = false;
+      winSound.play();
+      setTimeout(() => {
+        winnerText.textContent = message;
+        winnerModal.classList.remove("hidden");
+      }, 400);
+    }
+
+    // Event Listeners
+    pvpBtn.addEventListener("click", () => startGame("pvp"));
+    aiBtn.addEventListener("click", () => startGame("ai"));
+    cells.forEach(cell => cell.addEventListener("click", handleClick));
+    restartBtn.addEventListener("click", resetBoard);
+    backBtn.addEventListener("click", () => {
+      game.classList.add("hidden");
+      menu.classList.remove("hidden");
+    });
+
+    // Popup animation style
+    const style = document.createElement('style');
+    style.innerHTML = `
+      @keyframes bounceIn {
+        0% { transform: scale(0.5); opacity: 0; }
+        80% { transform: scale(1.1); opacity: 1; }
+        100% { transform: scale(1); }
+      }
+      .animate-bounceIn { animation: bounceIn 0.5s ease forwards; }
+    `;
+    document.head.appendChild(style);
+  </script>
+</body>
+</html>
